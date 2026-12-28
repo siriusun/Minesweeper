@@ -155,6 +155,7 @@ main { flex:1; display:grid; place-items:center; padding:12px 10px 30px; min-wid
 .hints svg { width:18px; height:19px; color:var(--accent); filter:drop-shadow(0 1px 3px #04051c) }
 .hints .touch { display:none }
 #result { color:var(--accent); font-size:16px; font-weight:bold }
+#result:empty { position:absolute }
 #result.lost { color:var(--signal) }
 #again,#dismiss { padding:7px 14px; border-radius:8px; background:var(--accent); color:#0d1422; font-weight:bold }
 dialog { background:var(--panel); border:1px solid var(--edge); border-radius:19px; max-width:min(410px,92vw); padding:26px; color:#fff }
@@ -209,7 +210,7 @@ dialog strong { color:white }
   .hints { gap:12px }
   .hints span { gap:4px }
   #again { padding:6px 8px }
-  #result:not([hidden]) ~ .record span { display:none }
+  #result:not(:empty) ~ .record span { display:none }
 }
 @media (pointer:coarse) {
   .hints .mouse,.dimensions { display:none }
@@ -317,7 +318,7 @@ dialog strong { color:white }
         </div>
       </div>
       <div class="footer">
-        <span id="result" role="status" hidden></span>
+        <span id="result" role="status" aria-atomic="true"></span>
         <div class="record">
           <svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 1 1-12 0zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-4 1h8"/></svg>
           <span>最佳用时</span><b id="best">--:--</b>
@@ -350,6 +351,9 @@ const root = document.documentElement;
 const board = $("#board");
 const levels = [...document.querySelectorAll(".levels button")];
 const skins = [...document.querySelectorAll(".swatch")];
+const LONG_PRESS_MS = 440, DRAG_THRESHOLD_PX = 9;
+const REVEAL_DURATION_MS = 155, REVEAL_WAVE_MS = 145, MAX_WAVE_STEP_MS = 24;
+const RESIZE_DEBOUNCE_MS = 120;
 const games = [
   {cols:9, rows:9, mines:10},
   {cols:16, rows:16, mines:40},
@@ -480,7 +484,8 @@ function reset(index = level) {
   remaining = cols*rows-mines;
   levels.forEach((button,i) => button.setAttribute("aria-pressed",i === index));
   $("#face").setAttribute("d",faces.ready);
-  $("#result").hidden = $("#again").hidden = true;
+  $("#result").textContent = "";
+  $("#again").hidden = true;
   $("#flag-mode").hidden = $(".dimensions").hidden = false;
   $("#flag-mode").setAttribute("aria-pressed","false");
   $("#size").textContent = `${cols} × ${rows}`;
@@ -557,7 +562,7 @@ function mark(c) {
 function reveal(c,delay) {
   paint(c);
   const name = {city:"open",sea:"ripple",lava:"crack"}[skin];
-  if (motion) c.el.style.animation = `${name} 155ms ${delay}ms backwards ease-out`;
+  if (motion) c.el.style.animation = `${name} ${REVEAL_DURATION_MS}ms ${delay}ms backwards ease-out`;
 }
 board.addEventListener("animationend",event => {
   if (event.target.matches(".cell")) event.target.style.animation = "";
@@ -578,7 +583,7 @@ function flip(c) {
     if (!next.n) queue.push(...next.near);
   }
   const distances = opened.map(n => Math.hypot(n.x-c.x,n.y-c.y));
-  const step = Math.min(24,145/Math.max(1,...distances));
+  const step = Math.min(MAX_WAVE_STEP_MS,REVEAL_WAVE_MS/Math.max(1,...distances));
   opened.forEach((n,i) => reveal(n,distances[i]*step));
   if (hit || !remaining) finish(hit);
   if (hit || opened.length) {
@@ -591,7 +596,7 @@ function revealMines(radius = Infinity) {
   while (pendingMines.length && pendingMines[pendingMines.length-1].distance <= radius) {
     const {cell} = pendingMines.pop();
     paint(cell);
-    if (radius !== Infinity) cell.el.style.animation = "detonate 155ms ease-out";
+    if (radius !== Infinity) cell.el.style.animation = `detonate ${REVEAL_DURATION_MS}ms ease-out`;
   }
 }
 function finish(hit) {
@@ -630,7 +635,7 @@ function finish(hit) {
   $("#result").textContent = message;
   $("#result").className = phase;
   $("#flag-mode").hidden = $(".dimensions").hidden = true;
-  $("#result").hidden = $("#again").hidden = false;
+  $("#again").hidden = false;
 }
 
 let press, hold, suppressClick = false;
@@ -652,11 +657,11 @@ board.addEventListener("pointerdown",event => {
   if (cell.open) {
     for (const n of cell.near) if (!n.open && !n.marked) n.el.classList.add("peek");
   } else if (event.pointerType !== "mouse") {
-    hold = setTimeout(() => { mark(cell); suppressClick = true; },440);
+    hold = setTimeout(() => { mark(cell); suppressClick = true; },LONG_PRESS_MS);
   }
 });
 board.addEventListener("pointermove",event => {
-  if (press && Math.hypot(event.clientX-press.x,event.clientY-press.y)>9) {
+  if (press && Math.hypot(event.clientX-press.x,event.clientY-press.y)>DRAG_THRESHOLD_PX) {
     suppressClick = true;
     release();
   }
@@ -703,9 +708,11 @@ levels.forEach((button,i) => button.onclick = () => { if (i !== level) newGame(i
 
 // Draw the scenery at a fixed pixel-art resolution, independent of the game grid.
 const scene = $("#scene"), ctx = scene.getContext("2d");
+const SCENE_HEIGHT = 450;
+const sceneWidth = () => Math.round(SCENE_HEIGHT*innerWidth/innerHeight);
 function drawScene() {
-  const h = scene.height = 450;
-  const w = scene.width = Math.round(h*innerWidth/innerHeight);
+  const h = scene.height = SCENE_HEIGHT;
+  const w = scene.width = sceneWidth();
   let seed = 487;
   function rand() {
     seed = (Math.imul(1664525,seed)+1013904223) >>> 0;
@@ -993,8 +1000,11 @@ const fx = $("#fx"), brush = fx.getContext("2d");
 let burst, accent, signal;
 // Keep layout reads out of the click handler, especially after a loss.
 new ResizeObserver(([entry]) => {
-  fx.width = Math.round(entry.contentRect.width);
-  fx.height = Math.round(entry.contentRect.height);
+  const width = Math.round(entry.contentRect.width), height = Math.round(entry.contentRect.height);
+  if (fx.width === width && fx.height === height) return;
+  clearEffects();
+  fx.width = width;
+  fx.height = height;
 }).observe(board);
 function clearEffects() {
   cancelAnimationFrame(burst);
@@ -1108,7 +1118,6 @@ function setSkin(next) {
   for (const c of cells) if (c.marked) paint(c);
   clearEffects();
   drawScene();
-  ambient();
 }
 function setMotion(enabled) {
   motion = enabled;
@@ -1127,7 +1136,14 @@ $("#motion").onclick = () => {
   setMotion(!motion);
   storage("motion",motion);
 };
-window.addEventListener("resize",() => { drawScene(); ambient(); });
+let resizeTimer;
+window.addEventListener("resize",() => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (scene.width !== sceneWidth()) drawScene();
+    if (air.width !== innerWidth || air.height !== innerHeight) ambient();
+  },RESIZE_DEBOUNCE_MS);
+});
 reset();
 $("#sound").disabled = !window.AudioContext;
 setSound(!$("#sound").disabled && storage("sound") !== "false");
