@@ -123,9 +123,10 @@ main { flex:1; display:grid; place-items:center; padding:12px 10px 30px; min-wid
 [data-theme="lava"] .cell:not(.open) { background:linear-gradient(140deg,#ffffff08 29%,transparent 30% 66%,#09000f22 67%),linear-gradient(35deg,var(--bottom),var(--top)) }
 .cell.open { cursor:default; background:var(--panel); box-shadow:inset 0 0 0 1px #ffffff07; text-shadow:0 0 10px currentColor }
 .cell.open.number { cursor:pointer }
-.cell .pixel { width:65%; height:65%; color:var(--signal); filter:drop-shadow(0 0 4px #0007) }
+.cell .pixel { width:65%; height:65%; color:var(--signal) }
 [data-theme="lava"] .cell.marked .pixel { color:var(--gold) }
-.cell.marked .pixel { animation:pop .26s ease-out }
+.cell.marked .pixel { animation:pop .26s ease-out; filter:drop-shadow(0 0 4px #0007) }
+.cell.mine { transition:none }
 .cell.wrong::after { position:absolute; content:""; background:#fff; width:80%; height:3px; transform:rotate(-45deg); box-shadow:0 0 3px red }
 .cell.hit { background:#e32d61; box-shadow:0 0 16px #ff427a; z-index:1 }
 .cell.hit svg { color:white }
@@ -167,8 +168,9 @@ dialog strong { color:white }
 @keyframes open { 0% { transform:scale(.83); background:var(--top); color:transparent } 38% { background:var(--shine); box-shadow:0 0 12px var(--shine) } }
 @keyframes ripple { 30% { transform:scale(.8,1.09); background:var(--shine); border-radius:50% } }
 @keyframes crack { 25% { transform:rotate(9deg) scale(.8); box-shadow:inset 0 0 12px var(--signal) } }
-@keyframes glitch { 20%,60% { transform:translateX(-5px); filter:drop-shadow(6px 0 var(--signal)) } 40%,80% { transform:translateX(4px); filter:drop-shadow(-6px 0 var(--accent)) } }
-@keyframes shock { 30% { transform:scale(1.02,.97) } 60% { transform:scale(.99,1.01) } }
+@keyframes detonate { from { opacity:0; transform:scale(.65) } 70% { transform:scale(1.06) } }
+@keyframes glitch { 18% { transform:translateX(-3.5px) } 40% { transform:translateX(2.5px) } 61% { transform:translateX(-1.5px) } 80% { transform:translateX(.75px) } }
+@keyframes shock { 30% { transform:scale(1.009,.988) } 65% { transform:scale(.996,1.005) } }
 .quiet * { animation:none!important; transition:none!important }
 @media (max-height:880px) {
   :root { --chrome:312px }
@@ -468,6 +470,7 @@ function tick() {
 function reset(index = level) {
   clearInterval(timer);
   release();
+  pendingMines.length = 0;
   clearEffects();
   level = index;
   config = games[index];
@@ -529,6 +532,7 @@ function paint(c) {
   el.className = "cell"+(c.open ? " open" : "")+(c.marked ? " marked" : "")+(wrong ? " wrong" : "");
   let label = "未翻开";
   if (c.marked || c.mine && c.open) {
+    if (!c.marked) el.classList.add("mine");
     const icon = c.marked ? (skin === "sea" ? "buoy" : "flag") : "mine";
     el.innerHTML = `<svg class="pixel" aria-hidden="true"><use href="#${icon}"/></svg>`;
     label = wrong ? "标记错误" : c.marked ? "已标记" : "地雷";
@@ -582,6 +586,14 @@ function flip(c) {
     effect(hit || c,Math.max(1,...distances));
   }
 }
+const pendingMines = [];
+function revealMines(radius = Infinity) {
+  while (pendingMines.length && pendingMines[pendingMines.length-1].distance <= radius) {
+    const {cell} = pendingMines.pop();
+    paint(cell);
+    if (radius !== Infinity) cell.el.style.animation = "detonate 155ms ease-out";
+  }
+}
 function finish(hit) {
   clearInterval(timer);
   const seconds = tick();
@@ -590,15 +602,20 @@ function finish(hit) {
   $("#face").setAttribute("d",faces[phase]);
   let message = hit ? "踩雷了" : "扫雷成功";
   if (hit) {
+    hit.open = true;
+    paint(hit);
+    hit.el.classList.add("hit");
     for (const c of cells) {
-      if (c.marked) paint(c);
-      else if (c.mine) {
+      if (c.marked && !c.mine) paint(c);
+      if (c.mine && !c.marked && c !== hit) {
         c.open = true;
-        reveal(c,Math.hypot(c.x-hit.x,c.y-hit.y)*28);
+        pendingMines.push({cell:c,distance:Math.hypot(c.x-hit.x,c.y-hit.y)});
       }
     }
-    hit.el.classList.add("hit");
-    if (motion) $(".console").style.animation = (skin === "sea" ? "shock" : "glitch")+" .32s";
+    if (motion) {
+      pendingMines.sort((a,b) => b.distance-a.distance);
+      $(".console").style.animation = (skin === "sea" ? "shock" : "glitch")+" .36s ease-in-out";
+    } else revealMines();
   } else {
     for (const c of cells) if (c.mine) { c.marked = true; paint(c); }
     flags = config.mines;
@@ -973,24 +990,29 @@ function ambient() {
   breeze = requestAnimationFrame(animate);
 }
 const fx = $("#fx"), brush = fx.getContext("2d");
-let burst;
+let burst, accent, signal;
+// Keep layout reads out of the click handler, especially after a loss.
+new ResizeObserver(([entry]) => {
+  fx.width = Math.round(entry.contentRect.width);
+  fx.height = Math.round(entry.contentRect.height);
+}).observe(board);
 function clearEffects() {
   cancelAnimationFrame(burst);
+  revealMines();
   brush.clearRect(0,0,fx.width,fx.height);
   $(".console").style.animation = "";
 }
 function effect(cell,radius) {
   if (!motion) return;
   cancelAnimationFrame(burst);
-  const w = fx.width = board.offsetWidth, h = fx.height = board.offsetHeight;
+  const {width:w,height:h} = fx;
   const pitch = w/config.cols;
   const x = (cell.x+.5)*pitch, y = (cell.y+.5)*pitch;
   const win = phase === "won", loss = phase === "lost";
   const duration = win ? 1250 : loss ? 790 : 390;
-  const distance = win || loss ? Math.hypot(w,h) : (radius+.7)*pitch;
-  const css = getComputedStyle(root);
-  const primary = css.getPropertyValue(loss ? "--signal" : "--accent").trim();
-  const colors = [primary,"#fff",css.getPropertyValue("--signal").trim(),"#ffdc74"];
+  const distance = loss ? Math.hypot(Math.max(x,w-x),Math.max(y,h-y)) : (radius+.7)*pitch;
+  const primary = loss ? signal : accent;
+  const colors = [primary,"#fff",signal,"#ffdc74"];
   const cracks = [];
   if (skin === "lava" && loss) {
     for (let branch=0;branch<12;branch++) {
@@ -1013,11 +1035,17 @@ function effect(cell,radius) {
   function frame(now) {
     brush.clearRect(0,0,w,h);
     const t = Math.max(0,(now-start)/duration);
-    if (t>=1) return;
+    if (t>=1) {
+      if (loss) revealMines();
+      return;
+    }
+    const progress = loss ? Math.min(1,t/.78) : t;
+    const r = distance*progress*(loss ? 1.25-.25*progress : 2-progress);
+    if (loss) revealMines(r/pitch);
     brush.globalAlpha = (1-t)*.76;
     brush.strokeStyle = primary;
     brush.shadowColor = primary;
-    brush.shadowBlur = 9;
+    brush.shadowBlur = loss ? 0 : 9;
     brush.lineWidth = loss ? 4 : 2;
     if (win) {
       const wave = (w+h)*t*1.35;
@@ -1029,16 +1057,23 @@ function effect(cell,radius) {
       brush.beginPath();
       for (const points of cracks) {
         brush.moveTo(x,y);
-        for (const point of points.slice(0,Math.ceil(points.length*t*1.7))) brush.lineTo(...point);
+        const end = Math.min(points.length,Math.ceil(r/(pitch*.46)));
+        for (let i=0;i<end;i++) brush.lineTo(...points[i]);
       }
       brush.stroke();
       brush.strokeStyle = "#ffef9c";
       brush.lineWidth = 1;
       brush.stroke();
     } else {
-      const r = distance*(1-(1-t)**2);
       brush.beginPath();
       brush.arc(x,y,r,0,Math.PI*2);
+      if (loss) {
+        brush.lineWidth = 12;
+        brush.globalAlpha *= .22;
+        brush.stroke();
+        brush.lineWidth = 4;
+        brush.globalAlpha = (1-t)*.76;
+      }
       brush.stroke();
       if (skin === "sea") {
         brush.beginPath(); brush.arc(x,y,r*.65,0,Math.PI*2); brush.stroke();
@@ -1062,6 +1097,9 @@ function effect(cell,radius) {
 function setSkin(next) {
   skin = next;
   root.dataset.theme = next;
+  const css = getComputedStyle(root);
+  accent = css.getPropertyValue("--accent").trim();
+  signal = css.getPropertyValue("--signal").trim();
   for (const button of skins) {
     const selected = button.dataset.skin === skin;
     button.setAttribute("aria-pressed",selected);
