@@ -11,7 +11,9 @@
   --accent:#56ffeb; --signal:#ff5eae; --gold:#ffda72; --muted:#bbc2ed;
   --panel:#141633; --well:#080b21; --edge:#50548b; --line:#343963;
   --top:#414d90; --bottom:#2c3267; --rim:#6a77bb; --base:#1a1f49;
+  --wash:rgba(86,255,235,.13);
   --wash:color-mix(in srgb,var(--accent) 13%,transparent);
+  --shine:rgba(86,255,235,.42);
   --shine:color-mix(in srgb,var(--accent) 42%,transparent);
   --chrome:384px;
   --pitch:clamp(25px,min((100svh - var(--chrome))/var(--rows),(100vw - 72px)/var(--cols)),var(--max-tile));
@@ -21,11 +23,15 @@
   --accent:#59f4ff; --signal:#ffaa5e; --muted:#a8d3e7;
   --panel:#062538; --well:#021827; --edge:#357991; --line:#164760;
   --top:#236282; --bottom:#0d425e; --rim:#5194aa; --base:#042d45;
+  --wash:rgba(89,244,255,.13);
+  --shine:rgba(89,244,255,.42);
 }
 :root[data-theme="lava"] {
   --accent:#ffca62; --signal:#ff744c; --muted:#e4bfba;
   --panel:#291a24; --well:#160f18; --edge:#905149; --line:#533340;
   --top:#59404b; --bottom:#372936; --rim:#926057; --base:#251521;
+  --wash:rgba(255,202,98,.13);
+  --shine:rgba(255,202,98,.42);
 }
 body {
   margin:0; min-height:100svh; display:flex; flex-direction:column;
@@ -122,6 +128,7 @@ main { flex:1; display:grid; place-items:center; padding:12px 10px 30px; min-wid
 [data-theme="sea"] .cell:not(.open) { border-radius:25%; background:radial-gradient(ellipse at 37% -22%,#8aefff65,transparent 65%),linear-gradient(var(--top),var(--bottom)) }
 [data-theme="lava"] .cell:not(.open) { background:linear-gradient(140deg,#ffffff08 29%,transparent 30% 66%,#09000f22 67%),linear-gradient(35deg,var(--bottom),var(--top)) }
 .cell.open { cursor:default; background:var(--panel); box-shadow:inset 0 0 0 1px #ffffff07; text-shadow:0 0 10px currentColor }
+.cell.open:not(.number):active { transform:none }
 .cell.open.number { cursor:pointer }
 .cell .pixel { width:65%; height:65%; color:var(--signal) }
 [data-theme="lava"] .cell.marked .pixel { color:var(--gold) }
@@ -172,7 +179,7 @@ dialog strong { color:white }
 @keyframes detonate { from { opacity:0; transform:scale(.65) } 70% { transform:scale(1.06) } }
 @keyframes glitch { 18% { transform:translateX(-3.5px) } 40% { transform:translateX(2.5px) } 61% { transform:translateX(-1.5px) } 80% { transform:translateX(.75px) } }
 @keyframes shock { 30% { transform:scale(1.009,.988) } 65% { transform:scale(.996,1.005) } }
-.quiet * { animation:none!important; transition:none!important }
+.quiet *,.quiet *::before,.quiet *::after { animation:none!important; transition:none!important }
 @media (max-height:880px) {
   :root { --chrome:312px }
   header { min-height:63px; padding-block:9px }
@@ -269,17 +276,17 @@ dialog strong { color:white }
       <button class="swatch" data-skin="lava" title="熔火铸造" aria-label="熔火铸造"></button>
     </div>
     <button id="sound" class="tool" aria-label="游戏音效" title="游戏音效">
-      <svg viewBox="0 0 24 24">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 9h4l5-5v16l-5-5H3z"/>
         <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
         <path class="mute" d="m16 9 6 6m0-6-6 6"/>
       </svg>
     </button>
     <button id="motion" class="tool" aria-label="游戏动效" title="游戏动效">
-      <svg viewBox="0 0 24 24"><path d="m10 4 2.2 6.7L19 13l-6.8 2.3L10 22l-2.3-6.7L1 13l6.7-2.3zM19 2v6m-3-3h6"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 2.2 6.7L19 13l-6.8 2.3L10 22l-2.3-6.7L1 13l6.7-2.3zM19 2v6m-3-3h6"/></svg>
     </button>
     <button id="help" class="tool" aria-label="玩法说明" title="玩法说明">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg>
     </button>
   </div>
 </header>
@@ -299,7 +306,7 @@ dialog strong { color:white }
           <svg class="digits pixel" id="count" role="img"></svg>
         </div>
         <button id="reset" aria-label="重新开始" title="重新开始">
-          <svg class="pixel" viewBox="0 0 32 32">
+          <svg class="pixel" viewBox="0 0 32 32" aria-hidden="true">
             <path d="M15 3h2v5h8v2h2v3h3v9h-3v3h-2v2H7v-2H5v-3H2v-9h3v-3h2V8h8z"/>
             <path fill="var(--signal)" d="M14 1h4v4h-4z"/>
             <path fill="var(--well)" d="M9 11h14v2h2v9h-2v2H9v-2H7v-9h2z"/>
@@ -307,7 +314,7 @@ dialog strong { color:white }
           </svg>
         </button>
         <div class="stat" title="本局用时">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m7 2 2-2m-9 9V9"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m7 2 2-2m-9 9V9"/></svg>
           <svg id="time" class="digits pixel" role="img"></svg>
         </div>
       </div>
@@ -320,19 +327,19 @@ dialog strong { color:white }
       <div class="footer">
         <span id="result" role="status" aria-atomic="true"></span>
         <div class="record">
-          <svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 1 1-12 0zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-4 1h8"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 1 1-12 0zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-4 1h8"/></svg>
           <span>最佳用时</span><b id="best">--:--</b>
         </div>
-        <div class="dimensions"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M9 2v20M15 2v20M2 9h20M2 15h20"/></svg><span id="size"></span></div>
-        <button id="flag-mode" aria-pressed="false"><svg class="pixel"><use href="#flag"/></svg>插旗模式</button>
+        <div class="dimensions"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M9 2v20M15 2v20M2 9h20M2 15h20"/></svg><span id="size"></span></div>
+        <button id="flag-mode" aria-pressed="false"><svg class="pixel" aria-hidden="true"><use href="#flag"/></svg>插旗模式</button>
         <button id="again" hidden>再来一局</button>
       </div>
     </div>
     <div class="hints">
-      <span class="mouse"><svg><use href="#mouse"/></svg>左键翻开</span>
-      <span class="mouse"><svg style="transform:scaleX(-1)"><use href="#mouse"/></svg>右键插旗</span>
+      <span class="mouse"><svg aria-hidden="true"><use href="#mouse"/></svg>左键翻开</span>
+      <span class="mouse"><svg style="transform:scaleX(-1)" aria-hidden="true"><use href="#mouse"/></svg>右键插旗</span>
       <span class="touch">轻点翻开</span><span class="touch">长按插旗</span>
-      <span><svg><use href="#fast"/></svg>点击数字快开</span>
+      <span><svg aria-hidden="true"><use href="#fast"/></svg>点击数字快开</span>
     </div>
   </section>
 </main>
@@ -379,6 +386,13 @@ function storage(key, value) {
   return prefs[key];
 }
 
+function parseBest(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
 const cues = {
   start:[330,494], flag:[523,784], unflag:[494,330], open:[587],
   chain:[392,494,587,784], won:[392,494,587,784,988,1175,1568], lost:[330,247,196,123]
@@ -391,17 +405,16 @@ function setSound(enabled) {
   if (master) master.gain.setTargetAtTime(enabled ? .16 : 0,audio.currentTime,.005);
 }
 async function sound(cue) {
-  if (!soundEnabled) return;
+  if (!soundEnabled || !AudioCtx) return;
   try {
     if (!audio) {
-      audio = new AudioContext();
+      audio = new AudioCtx();
       master = audio.createGain();
       master.gain.value = .16;
       master.connect(audio.destination);
     }
     if (audio.state !== "running") await audio.resume();
   } catch (error) {
-    if (!(error instanceof DOMException)) throw error;
     setSound(false);
     $("#audio-notice").hidden = false;
     return;
@@ -462,13 +475,15 @@ function display(element, text, label) {
 }
 const pad = n => String(n).padStart(2,"0");
 const format = s => pad(Math.floor(s/60))+":"+pad(s%60);
+const formatClock = s => format(Math.min(5999,Math.max(0,s)));
 function updateCount() {
   const n = config.mines-flags;
-  display($("#count"),n < 0 ? "-"+pad(-n) : String(n).padStart(3,"0"),"剩余地雷 ");
+  const shown = n < -99 ? "-99" : n < 0 ? "-"+pad(-n) : String(Math.min(999,n)).padStart(3,"0");
+  display($("#count"),shown,"剩余地雷 ");
 }
 function tick() {
-  const seconds = Math.floor((performance.now()-started)/1000);
-  display($("#time"),format(seconds),"本局用时 ");
+  const seconds = Math.max(0,Math.floor((performance.now()-started)/1000));
+  display($("#time"),formatClock(seconds),"本局用时 ");
   return seconds;
 }
 function reset(index = level) {
@@ -489,8 +504,8 @@ function reset(index = level) {
   $("#flag-mode").hidden = $(".dimensions").hidden = false;
   $("#flag-mode").setAttribute("aria-pressed","false");
   $("#size").textContent = `${cols} × ${rows}`;
-  const best = storage("best"+level);
-  $("#best").textContent = best != null ? format(Number(best)) : "--:--";
+  const best = parseBest(storage("best"+level));
+  $("#best").textContent = best != null ? format(best) : "--:--";
   display($("#time"),"00:00","本局用时 ");
   updateCount();
   board.className = "";
@@ -572,6 +587,7 @@ function flip(c) {
   if (phase === "ready") start(c);
   if (c.open && (!c.n || c.near.filter(n => n.marked).length !== c.n)) return;
   const queue = c.open ? [...c.near] : [c];
+  const seen = new Set(queue);
   const opened = [];
   let hit;
   for (const next of queue) {
@@ -580,7 +596,14 @@ function flip(c) {
     next.open = true;
     remaining--;
     opened.push(next);
-    if (!next.n) queue.push(...next.near);
+    if (!next.n) {
+      for (const adj of next.near) {
+        if (!adj.open && !adj.marked && !seen.has(adj)) {
+          seen.add(adj);
+          queue.push(adj);
+        }
+      }
+    }
   }
   const distances = opened.map(n => Math.hypot(n.x-c.x,n.y-c.y));
   const step = Math.min(MAX_WAVE_STEP_MS,REVEAL_WAVE_MS/Math.max(1,...distances));
@@ -625,11 +648,13 @@ function finish(hit) {
     for (const c of cells) if (c.mine) { c.marked = true; paint(c); }
     flags = config.mines;
     updateCount();
-    const previous = storage("best"+level);
-    if (previous == null || seconds < Number(previous)) {
+    const previous = parseBest(storage("best"+level));
+    if (previous == null || seconds < previous) {
       storage("best"+level,seconds);
       $("#best").textContent = format(seconds);
-      message = "通关 · 新纪录";
+      message = `新纪录 · ${format(seconds)}`;
+    } else {
+      message = `扫雷成功 · ${format(seconds)}`;
     }
   }
   $("#result").textContent = message;
@@ -638,7 +663,7 @@ function finish(hit) {
   $("#again").hidden = false;
 }
 
-let press, hold, suppressClick = false;
+let press, hold, suppressClick = false, lastPointerType = "";
 function release() {
   clearTimeout(hold);
   if (press) for (const n of press.cell.near) n.el.classList.remove("peek");
@@ -649,11 +674,13 @@ function target(event) {
   return button && cells[button.dataset.id];
 }
 board.addEventListener("pointerdown",event => {
+  lastPointerType = event.pointerType || "";
+  if (!event.isPrimary) return;
   const cell = target(event);
   if (!cell || event.button !== 0) return;
   release();
   suppressClick = false;
-  press = {cell,x:event.clientX,y:event.clientY};
+  press = {cell,id:event.pointerId,x:event.clientX,y:event.clientY};
   if (cell.open) {
     for (const n of cell.near) if (!n.open && !n.marked) n.el.classList.add("peek");
   } else if (event.pointerType !== "mouse") {
@@ -661,18 +688,21 @@ board.addEventListener("pointerdown",event => {
   }
 });
 board.addEventListener("pointermove",event => {
-  if (press && Math.hypot(event.clientX-press.x,event.clientY-press.y)>DRAG_THRESHOLD_PX) {
+  if (press && event.pointerId === press.id && Math.hypot(event.clientX-press.x,event.clientY-press.y)>DRAG_THRESHOLD_PX) {
     suppressClick = true;
     release();
   }
 });
-window.addEventListener("pointerup",release);
-window.addEventListener("pointercancel",release);
+function releasePointer(event) {
+  if (!press || event.pointerId === press.id) release();
+}
+window.addEventListener("pointerup",releasePointer);
+window.addEventListener("pointercancel",releasePointer);
 window.addEventListener("blur",release);
 board.addEventListener("contextmenu",event => {
   event.preventDefault();
   const cell = target(event);
-  if (cell && event.pointerType !== "touch" && event.button === 2 && !press) mark(cell);
+  if (cell && (event.pointerType || lastPointerType) !== "touch" && event.button === 2 && !press) mark(cell);
 });
 board.addEventListener("click",event => {
   const c = target(event);
@@ -683,7 +713,8 @@ board.addEventListener("click",event => {
 board.addEventListener("focusin",event => {
   const c = target(event);
   if (c) {
-    board.querySelector('[tabindex="0"]').tabIndex = -1;
+    const prev = board.querySelector('[tabindex="0"]');
+    if (prev) prev.tabIndex = -1;
     c.el.tabIndex = 0;
   }
 });
@@ -709,18 +740,19 @@ levels.forEach((button,i) => button.onclick = () => { if (i !== level) newGame(i
 // Draw the scenery at a fixed pixel-art resolution, independent of the game grid.
 const scene = $("#scene"), ctx = scene.getContext("2d");
 const SCENE_HEIGHT = 450;
-const sceneWidth = () => Math.round(SCENE_HEIGHT*innerWidth/innerHeight);
+const dpr = () => Math.min(window.devicePixelRatio || 1,2);
+const sceneWidth = () => Math.max(1,Math.round(SCENE_HEIGHT*innerWidth/(innerHeight || 1)));
 function drawScene() {
   const h = scene.height = SCENE_HEIGHT;
   const w = scene.width = sceneWidth();
-  let seed = 487;
+  let seed = 487, lastColor = null;
   function rand() {
     seed = (Math.imul(1664525,seed)+1013904223) >>> 0;
     return seed/4294967296;
   }
   const range = (a,b) => a+Math.floor(rand()*(b-a+1));
   function rect(x,y,width,height,color) {
-    ctx.fillStyle = color;
+    if (color !== lastColor) { ctx.fillStyle = color; lastColor = color; }
     ctx.fillRect(Math.round(x),Math.round(y),Math.round(width),Math.round(height));
   }
   function gradient(y,end,...colors) {
@@ -876,14 +908,18 @@ function drawScene() {
     rect(0,444,w,6,"#06071b");
   } else if (skin === "sea") {
     rect(0,0,w,h,gradient(0,h,"#007796","#065477","#043356","#031531","#020f23"));
+    const beam = gradient(0,285,"rgba(131,255,244,.045)","rgba(131,255,244,0)");
+    ctx.fillStyle = beam; lastColor = beam;
     for (let i=0;i<38;i++) {
-      const x = range(0,w+110), width = range(2,30);
-      for (let y=0;y<285;y++) {
-        ctx.globalAlpha = .045*(1-y/285);
-        rect(x-y*.54,y,width*(1+y/180),1,"#83fff4");
-      }
+      const x = range(0,w+110), width = range(2,30), endWidth = width*(1+285/180);
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x+width,0);
+      ctx.lineTo(x-285*.54+endWidth,285);
+      ctx.lineTo(x-285*.54,285);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.globalAlpha = 1;
     for (let i=0;i<w*1.2;i++) rect(range(0,w),range(0,410),1,1,"#a4fff659");
     for (let i=0;i<46;i++) {
       const x = range(0,w), y = range(105,300)+Math.sin(x*.02)*35, b = range(3,9);
@@ -956,31 +992,35 @@ function drawScene() {
 }
 
 const air = $("#air"), sky = air.getContext("2d");
-let breeze;
+let breeze, airW = 0, airH = 0, airDpr = 1;
 function ambient() {
   cancelAnimationFrame(breeze);
-  air.width = innerWidth;
-  air.height = innerHeight;
+  airW = innerWidth;
+  airH = innerHeight;
+  airDpr = dpr();
+  air.width = Math.round(airW*airDpr);
+  air.height = Math.round(airH*airDpr);
+  sky.setTransform(airDpr,0,0,airDpr,0,0);
   if (!motion) return;
-  const specks = Array.from({length:Math.ceil(innerWidth/16)},() => ({
-    x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()+.3
+  const specks = Array.from({length:Math.ceil(airW/16)},() => ({
+    x:Math.random()*airW,y:Math.random()*airH,r:Math.random()+.3
   }));
   let previous = -Infinity;
   function animate(now) {
     breeze = requestAnimationFrame(animate);
     if (now-previous<40) return;
     previous = now;
-    sky.clearRect(0,0,air.width,air.height);
+    sky.clearRect(0,0,airW,airH);
     for (const p of specks) {
       const t = now/1000*p.r;
       sky.globalAlpha = (.52+.45*Math.sin(t*2+p.x));
       if (skin === "city") {
-        if (p.y<air.height*.47) {
+        if (p.y<airH*.47) {
           sky.fillStyle = "#fff";
           sky.fillRect(p.x,p.y,p.r*1.7,p.r*1.7);
         }
       } else {
-        const y = air.height-((p.y+t*34)%air.height);
+        const y = airH-((p.y+t*34)%airH);
         const x = p.x+Math.sin(t+p.x)*11;
         if (skin === "sea") {
           sky.beginPath();
@@ -997,32 +1037,41 @@ function ambient() {
   breeze = requestAnimationFrame(animate);
 }
 const fx = $("#fx"), brush = fx.getContext("2d");
-let burst, accent, signal;
+let burst, accent, signal, fxW = 0, fxH = 0, fxDpr = 1;
 // Keep layout reads out of the click handler, especially after a loss.
 new ResizeObserver(([entry]) => {
   const width = Math.round(entry.contentRect.width), height = Math.round(entry.contentRect.height);
-  if (fx.width === width && fx.height === height) return;
+  const scale = dpr();
+  if (fxW === width && fxH === height && fxDpr === scale) return;
   clearEffects();
-  fx.width = width;
-  fx.height = height;
+  fxW = width;
+  fxH = height;
+  fxDpr = scale;
+  fx.width = Math.round(width*scale);
+  fx.height = Math.round(height*scale);
+  brush.setTransform(scale,0,0,scale,0,0);
 }).observe(board);
 function clearEffects() {
   cancelAnimationFrame(burst);
   revealMines();
-  brush.clearRect(0,0,fx.width,fx.height);
+  brush.clearRect(0,0,fxW,fxH);
   $(".console").style.animation = "";
 }
 function effect(cell,radius) {
   if (!motion) return;
   cancelAnimationFrame(burst);
-  const {width:w,height:h} = fx;
+  const w = fxW, h = fxH;
+  if (!w || !h) {
+    if (phase === "lost") revealMines();
+    return;
+  }
   const pitch = w/config.cols;
   const x = (cell.x+.5)*pitch, y = (cell.y+.5)*pitch;
   const win = phase === "won", loss = phase === "lost";
   const duration = win ? 1250 : loss ? 790 : 390;
   const distance = loss ? Math.hypot(Math.max(x,w-x),Math.max(y,h-y)) : (radius+.7)*pitch;
   const primary = loss ? signal : accent;
-  const colors = [primary,"#fff",signal,"#ffdc74"];
+  const palette = [primary,"#fff",signal,"#ffdc74"];
   const cracks = [];
   if (skin === "lava" && loss) {
     for (let branch=0;branch<12;branch++) {
@@ -1039,12 +1088,12 @@ function effect(cell,radius) {
     const angle = Math.random()*2*Math.PI;
     const speed = (.45+Math.random())*pitch*(loss ? 5 : 1.35);
     return {x:win ? Math.random()*w : x, y:win ? -Math.random()*h*.7 : y,
-      vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:Math.random()*4+2,color:colors[i%(win ? 4 : 2)]};
+      vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:Math.random()*4+2,color:palette[i%(win ? 4 : 2)]};
   });
-  const start = performance.now();
+  const startedAt = performance.now();
   function frame(now) {
     brush.clearRect(0,0,w,h);
-    const t = Math.max(0,(now-start)/duration);
+    const t = Math.max(0,(now-startedAt)/duration);
     if (t>=1) {
       if (loss) revealMines();
       return;
@@ -1091,6 +1140,10 @@ function effect(cell,radius) {
     }
     brush.shadowBlur = 0;
     brush.globalAlpha = 1-t*t;
+    if (skin === "sea" && !win) {
+      brush.strokeStyle = "#abffff";
+      brush.lineWidth = 1.5;
+    }
     for (const p of particles) {
       const px = p.x+p.vx*t, py = p.y+(win ? h*t*1.85 : p.vy*t+(skin === "sea" ? -1 : 1)*pitch*t*t);
       if (skin === "sea" && !win) {
@@ -1141,11 +1194,11 @@ window.addEventListener("resize",() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     if (scene.width !== sceneWidth()) drawScene();
-    if (air.width !== innerWidth || air.height !== innerHeight) ambient();
+    if (airW !== innerWidth || airH !== innerHeight || airDpr !== dpr()) ambient();
   },RESIZE_DEBOUNCE_MS);
 });
 reset();
-$("#sound").disabled = !window.AudioContext;
+$("#sound").disabled = !AudioCtx;
 setSound(!$("#sound").disabled && storage("sound") !== "false");
 if ($("#sound").disabled) $("#sound").title = "浏览器不支持音效";
 const savedSkin = storage("skin");
